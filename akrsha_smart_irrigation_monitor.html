@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AKRSHA — Smart Irrigation Monitor</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Model Viewer untuk menampilkan file 3D (.glb) dari Blender / Meshy AI -->
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
+
+  <style>
+    :root {
+      --bg-navy: #060d1f;
+      --card-glass: rgba(13, 25, 52, 0.78);
+      --border-cyan: rgba(56, 189, 248, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    body {
+      background-color: var(--bg-navy);
+      background-image:
+        radial-gradient(circle at 82% 14%, rgba(14, 116, 144, 0.28), transparent 48%),
+        radial-gradient(circle at 15% 85%, rgba(16, 185, 129, 0.14), transparent 45%),
+        linear-gradient(rgba(56, 189, 248, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.035) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    @keyframes slideReveal {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-slide-in {
+      animation: slideReveal 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .glass-card {
+      background: var(--card-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-cyan);
+      box-shadow: 0 20px 50px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .btn-glow {
+      background: linear-gradient(135deg, #0284c7 0%, #38bdf8 50%, #10b981 100%);
+      background-size: 200% 200%;
+      box-shadow: 0 0 32px rgba(56, 189, 248, 0.45);
+      transition: all 0.28s ease;
+    }
+
+    .btn-glow:hover {
+      background-position: 100% 50%;
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 0 46px rgba(56, 189, 248, 0.75);
+    }
+
+    @keyframes livePulse {
+      0% { transform: scale(0.92); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.75); }
+      70% { transform: scale(1.1); box-shadow: 0 0 0 9px rgba(16, 185, 129, 0); }
+      100% { transform: scale(0.92); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .pulse-dot {
+      animation: livePulse 1.8s infinite;
+    }
+
+    @keyframes dangerPulse {
+      0% { box-shadow: 0 0 14px rgba(239, 68, 68, 0.22); border-color: rgba(239, 68, 68, 0.45); }
+      100% { box-shadow: 0 0 34px rgba(239, 68, 68, 0.6); border-color: rgba(248, 113, 113, 0.9); }
+    }
+
+    .alert-danger-glow {
+      animation: dangerPulse 1.3s infinite alternate;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(15, 23, 42, 0.9);
+      height: 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #38bdf8;
+      cursor: pointer;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
+    }
+
+    .checker-bg {
+      background-image:
+        linear-gradient(45deg, rgba(148, 163, 184, 0.16) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(148, 163, 184, 0.16) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(148, 163, 184, 0.16) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(148, 163, 184, 0.16) 75%);
+      background-size: 12px 12px;
+      background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+    }
+
+    model-viewer {
+      width: 100%;
+      height: 270px;
+      background: rgba(6, 13, 31, 0.72);
+      border-radius: 1rem;
+      border: 1px dashed rgba(56, 189, 248, 0.32);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-sky-400 selection:text-slate-950">
+
+  <!-- Template SVG Resmi AKRESHA INNOVATION & TECHNOLOGY yang dapat disematkan ke kontainer logo -->
+  <template id="akresha-official-logo-template">
+    <svg viewBox="0 0 360 220" xmlns="http://www.w3.org/2000/svg" class="w-full h-full select-none" role="img" aria-label="Logo AKRESHA INNOVATION &amp; TECHNOLOGY">
+      <defs>
+        <linearGradient id="akreshaArrowGrad" x1="15%" y1="90%" x2="85%" y2="10%">
+          <stop offset="0%" stop-color="#0b2847" />
+          <stop offset="48%" stop-color="#0e7490" />
+          <stop offset="100%" stop-color="#2dd4bf" />
+        </linearGradient>
+        <linearGradient id="akreshaLegGrad" x1="20%" y1="15%" x2="80%" y2="95%">
+          <stop offset="0%" stop-color="#14b8a6" />
+          <stop offset="55%" stop-color="#0e7490" />
+          <stop offset="100%" stop-color="#0c2d48" />
+        </linearGradient>
+      </defs>
+
+      <!-- Kaki kiri huruf A -->
+      <path d="M174 34 C156 36, 143 52, 134 78 L113 134 C109 144, 103 148, 95 148 L92 153 L123 153 C128 143, 133 128, 139 112 L168 112 L162 98 L144 98 L156 64 C161 50, 168 44, 177 44 Z" fill="url(#akreshaLegGrad)" />
+
+      <!-- Kaki kanan huruf A -->
+      <path d="M180 34 C194 42, 203 62, 212 92 L229 144 C232 150, 236 153, 243 153 L266 153 L264 148 C256 148, 251 143, 247 132 L218 46 C213 35, 198 31, 180 34 Z" fill="url(#akreshaLegGrad)" />
+
+      <!-- Pita panah melengkung naik menembus huruf A -->
+      <path d="M104 155 C126 155, 146 138, 174 106 C198 79, 217 60, 238 44 L232 34 L268 30 L262 67 L253 56 C233 73, 213 94, 187 124 C159 156, 134 166, 102 162 Z" fill="url(#akreshaArrowGrad)" />
+
+      <!-- Teks Utama AKRESHA -->
+      <text x="180" y="185" text-anchor="middle" fill="#0b2545" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="28" font-weight="800" letter-spacing="3.5">
+        AKRESHA
+      </text>
+
+      <!-- Subteks INNOVATION & TECHNOLOGY -->
+      <text x="180" y="206" text-anchor="middle" fill="#1e3a5f" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="2.4">
+        INNOVATION &amp; TECHNOLOGY
+      </text>
+    </svg>
+  </template>
+
+  <!-- =========================================================
+       PERSISTENT TOP NAVIGATION SWITCHER
+       ========================================================= -->
+  <nav class="sticky top-0 z-40 w-full bg-slate-950/85 backdrop-blur-md border-b border-sky-400/20 px-4 py-2.5">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+      <div id="topbar-brand-group" class="flex items-center gap-2.5">
+        <!-- Logo Ringkas di Topbar (Transparan Tanpa BG) -->
+        <div id="topbar-logo-box" class="w-8 h-8 flex items-center justify-center overflow-hidden shrink-0 transition-all duration-200">
+          <img id="topbar-logo-img" src="" alt="Logo AKRSHA" class="hidden w-full h-full object-contain" />
+          <svg id="topbar-logo-fallback" xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" viewBox="0 0 120 96" role="img" aria-label="Logo AKRESHA">
+            <defs>
+              <linearGradient id="akreshaGradTop" x1="15%" y1="85%" x2="85%" y2="15%">
+                <stop offset="0%" stop-color="#38bdf8" />
+                <stop offset="52%" stop-color="#14b8a6" />
+                <stop offset="100%" stop-color="#5eead4" />
+              </linearGradient>
+            </defs>
+            <path d="M24 76 C33 58, 41 34, 52 20 C56 15, 62 15, 65 18 C58 21, 56 27, 63 40 L78 68 C82 74, 86 75, 91 74 C83 79, 75 78, 69 67 L54 38 C45 52, 37 66, 24 76 Z" fill="url(#akreshaGradTop)" />
+            <path d="M22 76 C28 62, 42 54, 58 43 C72 34, 82 25, 90 15 L81 13 L103 8 L99 28 L93 21 C84 32, 72 42, 57 52 C43 61, 32 69, 22 76 Z" fill="url(#akreshaGradTop)" />
+            <text x="60" y="91" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="11" font-weight="800" letter-spacing="1.8" fill="#f8fafc">AKRESHA</text>
+          </svg>
+        </div>
+        <span class="font-extrabold text-sm tracking-wider text-white">AKRSHA <span class="text-sky-400 font-mono-tech text-xs">IoT</span></span>
+      </div>
+
+      <div class="inline-flex rounded-xl bg-slate-900/95 p-1 border border-sky-400/25 shadow-inner">
+        <button
+          id="nav-slide-1"
+          type="button"
+          class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-sky-400 text-slate-950 shadow"
+        >
+          Slide 1: Beranda
+        </button>
+        <button
+          id="nav-slide-2"
+          type="button"
+          class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-300 hover:text-white"
+        >
+          Slide 2: Dashboard
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- =========================================================
+       SLIDE 1: LANDING HERO SCREEN ("HELLO I AM AKRSHA")
+       ========================================================= -->
+  <main id="slide-1" class="min-h-[calc(100vh-52px)] flex flex-col items-center justify-center px-6 py-10 text-center relative animate-slide-in">
+    <div class="w-72 h-72 rounded-full bg-sky-500/15 blur-3xl pointer-events-none absolute -z-10 top-1/4"></div>
+
+    <!-- Wadah Logo Utama Slide 1 (Transparan Tanpa BG) -->
+    <div id="hero-logo-wrapper" class="mb-6 flex flex-col items-center w-full max-w-xl">
+      <div id="hero-logo-frame" class="w-44 h-28 flex items-center justify-center overflow-hidden mb-2">
+        <div id="hero-logo-fallback" class="w-full h-full flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-full h-full" viewBox="0 0 320 170" role="img" aria-label="AKRESHA Innovation & Technology">
+            <defs>
+              <linearGradient id="akreshaGradHero" x1="20%" y1="90%" x2="80%" y2="10%">
+                <stop offset="0%" stop-color="#38bdf8" />
+                <stop offset="50%" stop-color="#14b8a6" />
+                <stop offset="100%" stop-color="#5eead4" />
+              </linearGradient>
+            </defs>
+            <!-- Huruf A bergaya lengkung dengan panah naik -->
+            <path d="M118 96 C128 74, 138 44, 151 28 C156 22, 163 22, 167 26 C158 30, 156 37, 165 53 L184 86 C189 94, 194 95, 201 93 C191 100, 181 98, 173 84 L154 49 C143 66, 133 83, 118 96 Z" fill="url(#akreshaGradHero)" />
+            <path d="M115 96 C123 78, 140 68, 159 55 C176 44, 188 33, 198 20 L187 18 L214 11 L209 36 L202 27 C191 41, 177 53, 159 65 C141 76, 128 86, 115 96 Z" fill="url(#akreshaGradHero)" />
+            <!-- Teks Utama AKRESHA -->
+            <text x="160" y="131" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="27" font-weight="800" letter-spacing="2.2" fill="#ffffff">AKRESHA</text>
+            <!-- Subteks INNOVATION & TECHNOLOGY -->
+            <text x="160" y="151" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10.5" font-weight="700" letter-spacing="2.4" fill="#cbd5e1">INNOVATION &amp; TECHNOLOGY</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Badge -->
+    <div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-sky-950/75 border border-sky-400/30 text-sky-300 text-xs sm:text-sm font-bold tracking-widest uppercase mb-6 shadow-lg">
+      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+      AKRESHA INNOVATION &amp; TECHNOLOGY • HYDROSENSE-32
+    </div>
+
+    <!-- Main Bold Heading -->
+    <h1 class="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight mb-5 bg-gradient-to-r from-white via-sky-200 to-emerald-300 bg-clip-text text-transparent drop-shadow-sm">
+      HELLO I AM AREKSHA 
+    </h1>
+
+    <!-- Subtitle -->
+    <p class="text-slate-300 max-w-xl text-base sm:text-lg leading-relaxed mb-9 font-normal">
+      Rancang bangun sistem penyiraman tanaman otomatis berbasis ESP32, Humidity Sensor, layar OLED, dan modul Relay 5V DC bertenaga baterai DC 7,4V.
+    </p>
+
+    <!-- Prominent Glowing Start Button -->
+    <button
+      id="btn-start"
+      type="button"
+      class="btn-glow text-slate-950 font-extrabold text-lg px-12 py-4 rounded-2xl tracking-wide cursor-pointer inline-flex items-center gap-3 relative z-10"
+    >
+      <span>Start</span>
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+      </svg>
+    </button>
+
+    <!-- Ringkasan Arsitektur Sistem -->
+    <div class="mt-12 flex flex-wrap justify-center gap-4 sm:gap-6 text-xs text-slate-400 font-mono-tech">
+      <span class="px-3 py-1.5 rounded-lg bg-slate-900/70 border border-slate-800">[ INPUT: SENSOR KELEMBAPAN IO 1 ]</span>
+      <span class="px-3 py-1.5 rounded-lg bg-slate-900/70 border border-slate-800">[ PROSES: ESP32 WIFI SERVER ]</span>
+      <span class="px-3 py-1.5 rounded-lg bg-slate-900/70 border border-slate-800">[ OUTPUT: RELAY • POMPA • BUZZER ]</span>
+    </div>
+  </main>
+
+  <!-- =========================================================
+       SLIDE 2: REAL-TIME MONITORING DASHBOARD
+       ========================================================= -->
+  <section id="slide-2" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- HEADER DASHBOARD -->
+    <header class="glass-card rounded-2xl p-4 sm:p-5 mb-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+      <div id="dash-brand-group" class="flex flex-wrap items-center gap-3 sm:gap-4 w-full lg:w-auto">
+        <!-- Logo Brand di Header Slide 2 (Transparan Tanpa BG) -->
+        <div id="dash-logo-box" class="w-16 h-11 flex items-center justify-center overflow-hidden shrink-0 transition-all duration-200">
+          <img id="dash-logo-img" src="" alt="Logo AKRSHA Dashboard" class="hidden w-full h-full object-contain" />
+          <svg id="dash-logo-fallback" xmlns="http://www.w3.org/2000/svg" class="w-full h-full" viewBox="0 0 220 120" role="img" aria-label="AKRESHA Innovation & Technology">
+            <defs>
+              <linearGradient id="akreshaGradDash" x1="20%" y1="90%" x2="80%" y2="10%">
+                <stop offset="0%" stop-color="#38bdf8" />
+                <stop offset="50%" stop-color="#14b8a6" />
+                <stop offset="100%" stop-color="#5eead4" />
+              </linearGradient>
+            </defs>
+            <path d="M80 68 C87 52, 94 31, 104 20 C107 15, 112 15, 115 18 C108 21, 107 26, 113 38 L127 61 C130 67, 134 68, 139 66 C132 71, 125 70, 119 60 L105 35 C97 47, 90 59, 80 68 Z" fill="url(#akreshaGradDash)" />
+            <path d="M78 68 C84 55, 96 48, 110 39 C122 31, 131 23, 138 14 L130 12 L149 7 L146 25 L141 18 C133 28, 123 37, 110 45 C97 53, 87 61, 78 68 Z" fill="url(#akreshaGradDash)" />
+            <text x="110" y="93" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="19" font-weight="800" letter-spacing="1.6" fill="#ffffff">AKRESHA</text>
+            <text x="110" y="108" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="7.5" font-weight="700" letter-spacing="1.6" fill="#cbd5e1">INNOVATION &amp; TECHNOLOGY</text>
+          </svg>
+        </div>
+
+        <div>
+          <div class="flex flex-wrap items-center gap-3">
+            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">AKRSHA MONITOR</h2>
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-semibold">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 pulse-dot"></span>
+              <span id="live-status-text">Live • Update tiap 2 detik</span>
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Pemantauan Kelembapan Tanah Real-Time &amp; Kontrol Penyiraman Otomatis
+          </p>
+        </div>
+      </div>
+
+      <!-- KONTROL MODE & KONEKSI ESP32 -->
+      <div class="flex flex-wrap items-center gap-2.5 w-full lg:w-auto justify-between lg:justify-end">
+        <button
+          id="btn-back-home"
+          type="button"
+          class="px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-sky-500/15 border border-sky-400/25 text-sky-300 text-xs font-bold transition cursor-pointer"
+        >
+          ← Beranda
+        </button>
+
+        <div class="flex items-center gap-2.5 bg-slate-950/80 border border-sky-400/25 px-3.5 py-2 rounded-xl">
+          <input type="checkbox" id="sim-toggle" checked class="w-4 h-4 accent-sky-400 cursor-pointer rounded" />
+          <label for="sim-toggle" id="mode-label" class="text-xs font-semibold text-sky-300 cursor-pointer select-none">Mode Simulasi</label>
+        </div>
+
+        <div class="flex items-center gap-2 flex-1 sm:flex-initial">
+          <input
+            type="text"
+            id="esp-ip-input"
+            value="192.168.137.45"
+            placeholder="IP ESP32 (192.168.137.45)"
+            class="font-mono-tech text-xs sm:text-sm bg-slate-950/90 border border-sky-400/30 text-sky-100 px-3.5 py-2 rounded-xl focus:outline-none focus:border-sky-400 w-full sm:w-44"
+          />
+          <button
+            id="btn-connect-esp"
+            type="button"
+            class="bg-sky-400 hover:bg-sky-300 text-slate-950 font-bold text-xs sm:text-sm px-4 py-2 rounded-xl transition cursor-pointer shrink-0 shadow-md shadow-sky-500/20"
+          >
+            Hubungkan
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- PANEL SIMULASI & PRESET UJI COBA -->
+    <div id="simulation-bar" class="glass-card rounded-2xl px-5 py-3.5 mb-6 flex flex-col md:flex-row items-center justify-between gap-4 border-emerald-400/30">
+      <div class="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm text-emerald-300 font-medium">
+        <span class="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 font-mono-tech text-xs font-bold">SIMULASI LIVE</span>
+        <span>Uji tampilan kondisi tanah:</span>
+        <button id="btn-preset-dry" type="button" class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-300 text-xs font-bold cursor-pointer transition">
+          Simulasi Kering 25%
+        </button>
+        <button id="btn-preset-wet" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 text-xs font-bold cursor-pointer transition">
+          Simulasi Lembap 68%
+        </button>
+      </div>
+
+      <div class="flex items-center gap-3 w-full md:w-72">
+        <span class="text-xs font-mono-tech text-slate-400">0%</span>
+        <input type="range" id="sim-slider" min="0" max="100" value="28" class="w-full" />
+        <span id="sim-slider-val" class="text-xs font-mono-tech font-bold text-sky-300 w-10 text-right">28%</span>
+      </div>
+    </div>
+
+    <!-- 3-COLUMN GLASSMORPHISM GRID -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+      <!-- CARD 1: ANGKA KELEMBAPAN TANAH -->
+      <div class="glass-card rounded-3xl p-6 sm:p-7 lg:col-span-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-extrabold uppercase tracking-widest text-sky-300">Angka Kelembapan Tanah</h3>
+          <span class="text-[11px] font-mono-tech px-2.5 py-0.5 rounded-md bg-slate-900/90 text-slate-300 border border-slate-700">IO 1 • 2s</span>
+        </div>
+
+        <div class="my-6 flex flex-col items-center justify-center relative">
+          <div class="relative w-44 h-44 flex items-center justify-center">
+            <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(148,163,184,0.14)" stroke-width="10" />
+              <circle
+                id="moisture-ring"
+                cx="60"
+                cy="60"
+                r="50"
+                fill="none"
+                stroke="#38bdf8"
+                stroke-width="10"
+                stroke-linecap="round"
+                stroke-dasharray="314.16"
+                stroke-dashoffset="226.2"
+                class="transition-all duration-500"
+              />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <div class="flex items-baseline">
+                <span id="moisture-percent" class="font-mono-tech text-5xl font-extrabold text-white tracking-tight">28</span>
+                <span class="font-mono-tech text-xl font-bold text-sky-300 ml-0.5">%</span>
+              </div>
+              <span id="moisture-category" class="text-xs font-bold uppercase tracking-wider text-rose-400 mt-1">Tanah Kering</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-[11px] font-mono-tech text-slate-400 mb-1.5">
+            <span>0% Kering</span>
+            <span>40% Batas</span>
+            <span>100% Basah</span>
+          </div>
+          <div class="w-full h-3 rounded-full bg-slate-950/90 border border-slate-800 overflow-hidden">
+            <div
+              id="moisture-bar"
+              class="h-full rounded-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-400 transition-all duration-500"
+              style="width: 28%;"
+            ></div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+            <span>ADC Raw (ESP32):</span>
+            <span id="adc-raw-value" class="font-mono-tech text-sky-300 font-semibold">3280 / 4095</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- CARD 2: INSTRUKSI & WARNING -->
+      <div class="glass-card rounded-3xl p-6 sm:p-7 lg:col-span-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-extrabold uppercase tracking-widest text-sky-300">Instruksi &amp; Status</h3>
+          <span id="relay-badge" class="px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-400/40 text-rose-300 font-mono-tech text-xs font-bold">
+            RELAY: ON
+          </span>
+        </div>
+
+        <div
+          id="instruction-card"
+          class="my-5 rounded-2xl p-6 text-center bg-rose-500/15 border border-rose-500/50 alert-danger-glow transition-all duration-300 flex flex-col items-center justify-center flex-1"
+        >
+          <div id="instruction-icon-wrap" class="w-20 h-20 rounded-2xl bg-rose-500/25 border border-rose-400/50 flex items-center justify-center text-4xl mb-4 shadow-lg">
+            <span id="instruction-icon">⚠️</span>
+          </div>
+          <div id="instruction-title" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-rose-300 mb-2">
+            SEGERA SIRAM!
+          </div>
+          <p id="instruction-desc" class="text-xs sm:text-sm text-slate-200/90 leading-relaxed max-w-xs">
+            Peringatan! Kelembapan tanah rendah (&lt;40%). Pompa air mini DC &amp; buzzer alarm aktif menyiram tanaman.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div class="rounded-xl bg-slate-950/75 border border-slate-800 p-3">
+            <div class="text-slate-400 mb-0.5">Pompa Air Mini</div>
+            <div id="pump-status" class="font-mono-tech font-bold text-rose-400">AKTIF</div>
+          </div>
+          <div class="rounded-xl bg-slate-950/75 border border-slate-800 p-3">
+            <div class="text-slate-400 mb-0.5">Buzzer Indikator</div>
+            <div id="buzzer-status" class="font-mono-tech font-bold text-amber-300">MENYALA</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CARD 3: VIEWER 3D MODEL (.GLB) -->
+      <div class="glass-card rounded-3xl p-6 sm:p-7 lg:col-span-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h3 class="text-xs font-extrabold uppercase tracking-widest text-sky-300">Desain 3D Alat (.GLB)</h3>
+          <label for="glb-upload" class="cursor-pointer text-[11px] font-bold px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/35 transition">
+            Upload .GLB
+          </label>
+          <input type="file" id="glb-upload" accept=".glb" class="hidden" />
+        </div>
+
+        <div class="relative">
+          <span
+            id="water-flow-tag"
+            class="absolute top-2.5 right-3 z-10 pointer-events-none bg-rose-500/20 backdrop-blur-md px-2.5 py-1 rounded-lg border border-rose-400/40 text-[11px] font-mono-tech font-bold text-rose-300"
+          >
+            POMPA: MENGALIR
+          </span>
+          <model-viewer
+            id="akrsha-model-viewer"
+            alt="Desain 3D Prototype AKRSHA"
+            auto-rotate
+            camera-controls
+            shadow-intensity="1"
+            exposure="0.95"
+          ></model-viewer>
+        </div>
+
+        <div class="mt-3 flex items-center justify-between text-[11px] text-slate-400">
+          <span id="glb-file-status">Putar 360° • Muat file .glb dari Blender/Meshy</span>
+          <button id="btn-reset-3d" type="button" class="text-sky-300 hover:text-sky-200 font-semibold cursor-pointer">
+            Reset
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Toast Notifikasi -->
+  <div id="toast-msg" class="hidden fixed bottom-5 right-5 z-50 glass-card border-sky-400/50 text-sky-100 text-xs font-semibold px-4 py-3 rounded-xl shadow-2xl"></div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const slide1 = document.getElementById("slide-1");
+      const slide2 = document.getElementById("slide-2");
+      const btnStart = document.getElementById("btn-start");
+      const btnBackHome = document.getElementById("btn-back-home");
+      const navSlide1 = document.getElementById("nav-slide-1");
+      const navSlide2 = document.getElementById("nav-slide-2");
+
+      const simToggle = document.getElementById("sim-toggle");
+      const modeLabel = document.getElementById("mode-label");
+      const simBar = document.getElementById("simulation-bar");
+      const simSlider = document.getElementById("sim-slider");
+      const simSliderVal = document.getElementById("sim-slider-val");
+      const btnPresetDry = document.getElementById("btn-preset-dry");
+      const btnPresetWet = document.getElementById("btn-preset-wet");
+      const espIpInput = document.getElementById("esp-ip-input");
+      const btnConnectEsp = document.getElementById("btn-connect-esp");
+      const liveStatusText = document.getElementById("live-status-text");
+
+      const glbUpload = document.getElementById("glb-upload");
+      const glbFileStatus = document.getElementById("glb-file-status");
+      const btnReset3d = document.getElementById("btn-reset-3d");
+      const modelViewer = document.getElementById("akrsha-model-viewer");
+
+      let isSimulation = true;
+      let currentMoisture = 28;
+      let espIP = "192.168.137.45";
+      try {
+        espIP = localStorage.getItem("akrsha_esp_ip") || "192.168.137.45";
+      } catch (e) {}
+      espIpInput.value = espIP;
+      let pollingTimer = null;
+
+      function showToast(message) {
+        const toast = document.getElementById("toast-msg");
+        toast.textContent = message;
+        toast.classList.remove("hidden");
+        clearTimeout(toast._timeout);
+        toast._timeout = setTimeout(() => {
+          toast.classList.add("hidden");
+        }, 3200);
+      }
+
+      // =========================================================
+      // 2. PERPINDAHAN SLIDE (SLIDE 1 <-> SLIDE 2)
+      // =========================================================
+      function switchSlide(targetSlide) {
+        if (targetSlide === 2) {
+          slide1.classList.add("hidden");
+          slide2.classList.remove("hidden");
+          slide2.classList.remove("animate-slide-in");
+          void slide2.offsetWidth;
+          slide2.classList.add("animate-slide-in");
+
+          navSlide2.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-sky-400 text-slate-950 shadow";
+          navSlide1.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-300 hover:text-white";
+
+          startRealtimeLoop();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } else {
+          slide2.classList.add("hidden");
+          slide1.classList.remove("hidden");
+          slide1.classList.remove("animate-slide-in");
+          void slide1.offsetWidth;
+          slide1.classList.add("animate-slide-in");
+
+          navSlide1.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-sky-400 text-slate-950 shadow";
+          navSlide2.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-300 hover:text-white";
+
+          if (pollingTimer) {
+            clearInterval(pollingTimer);
+            pollingTimer = null;
+          }
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      }
+
+      btnStart.addEventListener("click", () => switchSlide(2));
+      navSlide2.addEventListener("click", () => switchSlide(2));
+      navSlide1.addEventListener("click", () => switchSlide(1));
+      btnBackHome.addEventListener("click", () => switchSlide(1));
+
+      // =========================================================
+      // 3. KONTROL MODE SIMULASI & KONEKSI ESP32 REAL-TIME
+      // =========================================================
+      simToggle.addEventListener("change", () => {
+        isSimulation = simToggle.checked;
+        if (isSimulation) {
+          modeLabel.textContent = "Mode Simulasi";
+          simBar.classList.remove("hidden");
+          liveStatusText.textContent = "Live • Update tiap 2 detik";
+          updateDashboardUI(parseInt(simSlider.value, 10));
+          showToast("Mode Simulasi aktif. Nilai sensor diperbarui tiap 2 detik.");
+        } else {
+          modeLabel.textContent = "Mode ESP32 Live";
+          simBar.classList.add("hidden");
+          liveStatusText.textContent = "Menghubungkan ESP32...";
+          fetchESP32Data();
+          showToast("Beralih ke Mode ESP32 Live (" + espIP + ")");
+        }
+      });
+
+      simSlider.addEventListener("input", () => {
+        const val = parseInt(simSlider.value, 10);
+        simSliderVal.textContent = val + "%";
+        updateDashboardUI(val);
+      });
+
+      btnPresetDry.addEventListener("click", () => {
+        simSlider.value = 25;
+        simSliderVal.textContent = "25%";
+        updateDashboardUI(25);
+      });
+
+      btnPresetWet.addEventListener("click", () => {
+        simSlider.value = 68;
+        simSliderVal.textContent = "68%";
+        updateDashboardUI(68);
+      });
+
+      btnConnectEsp.addEventListener("click", () => {
+        const inputVal = espIpInput.value.trim();
+        if (!inputVal) {
+          showToast("Masukkan alamat IP ESP32 terlebih dahulu.");
+          return;
+        }
+        espIP = inputVal;
+        try {
+          localStorage.setItem("akrsha_esp_ip", espIP);
+        } catch (e) {}
+
+        simToggle.checked = false;
+        isSimulation = false;
+        modeLabel.textContent = "Mode ESP32 Live";
+        simBar.classList.add("hidden");
+        liveStatusText.textContent = "Menghubungkan ke " + espIP + "...";
+        fetchESP32Data();
+      });
+
+      function startRealtimeLoop() {
+        if (pollingTimer) clearInterval(pollingTimer);
+        updateDashboardUI(parseInt(simSlider.value, 10));
+
+        pollingTimer = setInterval(() => {
+          if (isSimulation) {
+            const base = parseInt(simSlider.value, 10);
+            const jitter = Math.floor(Math.random() * 3) - 1;
+            const nextVal = Math.max(0, Math.min(100, base + jitter));
+            updateDashboardUI(nextVal);
+          } else {
+            fetchESP32Data();
+          }
+        }, 2000);
+      }
+
+      async function fetchESP32Data() {
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 1800);
+          const response = await fetch(`http://${espIP}/data`, {
+            cache: "no-store",
+            signal: controller.signal
+          });
+          clearTimeout(timeoutId);
+
+          const data = await response.json();
+          liveStatusText.textContent = "Live (" + espIP + ") • 2 detik";
+          if (typeof data.kelembapan === "number") {
+            updateDashboardUI(data.kelembapan, data.raw);
+          }
+        } catch (err) {
+          liveStatusText.textContent = "Menunggu respon ESP32 (" + espIP + ")";
+        }
+      }
+
+      // =========================================================
+      // 4. PEMBARUAN TAMPILAN UI KELEMBAPAN & STATUS
+      // =========================================================
+      function updateDashboardUI(moisture, customRaw = null) {
+        currentMoisture = Math.max(0, Math.min(100, Math.round(moisture)));
+        const isDry = currentMoisture < 40;
+        const rawADC = customRaw !== null ? customRaw : Math.round(4095 - (currentMoisture / 100) * (4095 - 1200));
+
+        document.getElementById("moisture-percent").textContent = currentMoisture;
+        document.getElementById("adc-raw-value").textContent = `${rawADC} / 4095`;
+        document.getElementById("moisture-bar").style.width = `${currentMoisture}%`;
+
+        const ring = document.getElementById("moisture-ring");
+        const circumference = 314.16;
+        ring.style.strokeDashoffset = circumference - (currentMoisture / 100) * circumference;
+
+        const catEl = document.getElementById("moisture-category");
+        const instCard = document.getElementById("instruction-card");
+        const instIconWrap = document.getElementById("instruction-icon-wrap");
+        const instIcon = document.getElementById("instruction-icon");
+        const instTitle = document.getElementById("instruction-title");
+        const instDesc = document.getElementById("instruction-desc");
+        const relayBadge = document.getElementById("relay-badge");
+        const pumpStatus = document.getElementById("pump-status");
+        const buzzerStatus = document.getElementById("buzzer-status");
+        const waterFlowTag = document.getElementById("water-flow-tag");
+
+        if (isDry) {
+          ring.style.stroke = "#f43f5e";
+          catEl.textContent = "Tanah Kering";
+          catEl.className = "text-xs font-bold uppercase tracking-wider text-rose-400 mt-1";
+
+          instCard.className = "my-5 rounded-2xl p-6 text-center bg-rose-500/15 border border-rose-500/50 alert-danger-glow transition-all duration-300 flex flex-col items-center justify-center flex-1";
+          instIconWrap.className = "w-20 h-20 rounded-2xl bg-rose-500/25 border border-rose-400/50 flex items-center justify-center text-4xl mb-4 shadow-lg";
+          instIcon.textContent = "⚠️";
+          instTitle.textContent = "SEGERA SIRAM!";
+          instTitle.className = "text-2xl sm:text-3xl font-extrabold tracking-tight text-rose-300 mb-2";
+          instDesc.textContent = "Peringatan! Kelembapan tanah rendah (<40%). Pompa air mini DC & buzzer alarm aktif menyiram tanaman.";
+
+          relayBadge.textContent = "RELAY: ON";
+          relayBadge.className = "px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-400/40 text-rose-300 font-mono-tech text-xs font-bold";
+          pumpStatus.textContent = "AKTIF";
+          pumpStatus.className = "font-mono-tech font-bold text-rose-400";
+          buzzerStatus.textContent = "MENYALA";
+          buzzerStatus.className = "font-mono-tech font-bold text-amber-300";
+
+          waterFlowTag.textContent = "POMPA: MENGALIR";
+          waterFlowTag.className = "absolute top-2.5 right-3 z-10 pointer-events-none bg-rose-500/20 backdrop-blur-md px-2.5 py-1 rounded-lg border border-rose-400/40 text-[11px] font-mono-tech font-bold text-rose-300";
+        } else {
+          ring.style.stroke = "#10b981";
+          catEl.textContent = "Kelembapan Ideal";
+          catEl.className = "text-xs font-bold uppercase tracking-wider text-emerald-400 mt-1";
+
+          instCard.className = "my-5 rounded-2xl p-6 text-center bg-emerald-500/12 border border-emerald-400/40 transition-all duration-300 flex flex-col items-center justify-center flex-1";
+          instIconWrap.className = "w-20 h-20 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-4xl mb-4 shadow-lg";
+          instIcon.textContent = "💧";
+          instTitle.textContent = "CUKUP SIRAMNYA";
+          instTitle.className = "text-2xl sm:text-3xl font-extrabold tracking-tight text-emerald-300 mb-2";
+          instDesc.textContent = "Kelembapan tanah berada pada kondisi optimal (≥40%). Penyiraman dihentikan otomatis dan sistem dalam mode standby.";
+
+          relayBadge.textContent = "RELAY: OFF";
+          relayBadge.className = "px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 font-mono-tech text-xs font-bold";
+          pumpStatus.textContent = "STANDBY";
+          pumpStatus.className = "font-mono-tech font-bold text-emerald-400";
+          buzzerStatus.textContent = "MATI";
+          buzzerStatus.className = "font-mono-tech font-bold text-slate-400";
+
+          waterFlowTag.textContent = "POMPA: STANDBY";
+          waterFlowTag.className = "absolute top-2.5 right-3 z-10 pointer-events-none bg-emerald-500/20 backdrop-blur-md px-2.5 py-1 rounded-lg border border-emerald-400/40 text-[11px] font-mono-tech font-bold text-emerald-300";
+        }
+      }
+
+      // =========================================================
+      // 5. VIEWER 3D MODEL (.GLB) UNTUK FILE BLENDER / MESHY AI
+      // =========================================================
+      let currentGlbObjectUrl = null;
+
+      glbUpload.addEventListener("change", (event) => {
+        const file = event.target.files && event.target.files[0];
+        if (!file || !modelViewer) return;
+
+        if (currentGlbObjectUrl) {
+          URL.revokeObjectURL(currentGlbObjectUrl);
+        }
+        currentGlbObjectUrl = URL.createObjectURL(file);
+        modelViewer.src = currentGlbObjectUrl;
+        glbFileStatus.textContent = "File: " + file.name;
+        showToast("Memuat model 3D (.GLB): " + file.name);
+      });
+
+      btnReset3d.addEventListener("click", () => {
+        if (!modelViewer) return;
+        modelViewer.cameraOrbit = "0deg 75deg auto";
+        modelViewer.fieldOfView = "auto";
+      });
+
+      updateDashboardUI(28);
+    });
+  </script>
+</body>
+</html>
